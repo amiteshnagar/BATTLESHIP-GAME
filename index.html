@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Battleship Naval Command — A tactical browser-based strategy game built with pure HTML5, CSS3, and Vanilla JavaScript.">
+  <title>Battleship // Naval Command</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/script.js"></script>
+</head>
+<body>
+  <!-- Subtle ambient radar grid backdrop -->
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-glow ambient-glow--cyan"></div>
+    <div class="ambient-glow ambient-glow--blue"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- Live notification banner for sunk ships & feedback -->
+  <div id="notification-region" class="notification-region" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="app-shell">
+    <!-- ==================== SCREEN 1: MAIN MENU ==================== -->
+    <section id="screen-menu" class="screen screen--active" aria-labelledby="menu-title">
+      <div class="menu-container">
+        <div class="menu-card glass-card">
+          <div class="menu-brand">
+            <div class="emblem-ring">
+              <img src="assets/images/naval-emblem.svg" alt="Naval Command Radar Emblem" class="emblem-img" width="104" height="104">
+            </div>
+            <span class="eyebrow-tag">TACTICAL NAVAL WARFARE</span>
+            <h1 id="menu-title" class="game-title">BATTLESHIP</h1>
+            <p class="game-subtitle">Command your five-ship armada, outmaneuver hostile sonar targeting, and sink the enemy fleet.</p>
+          </div>
+
+          <div class="menu-actions">
+            <button type="button" id="btn-start-game" class="btn btn--primary btn--lg">
+              <span class="btn-icon" aria-hidden="true">⌖</span>
+              <span>Start Game</span>
+            </button>
+            <div class="menu-secondary-row">
+              <button type="button" id="btn-menu-rules" class="btn btn--secondary">
+                <span class="btn-icon" aria-hidden="true">?</span>
+                <span>How to Play</span>
+              </button>
+              <button type="button" id="btn-menu-sound" class="btn btn--secondary" aria-pressed="true">
+                <span class="btn-icon" aria-hidden="true">🔊</span>
+                <span class="sound-label">Sound: On</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-fleet-preview" aria-label="Fleet Manifest">
+            <div class="fleet-preview-header">
+              <span>STANDARD TASK FORCE</span>
+              <span>5 SHIPS · 17 SECTORS</span>
+            </div>
+            <div class="fleet-preview-chips">
+              <span class="spec-chip">Carrier <strong>5</strong></span>
+              <span class="spec-chip">Battleship <strong>4</strong></span>
+              <span class="spec-chip">Cruiser <strong>3</strong></span>
+              <span class="spec-chip">Submarine <strong>3</strong></span>
+              <span class="spec-chip">Destroyer <strong>2</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: FLEET DEPLOYMENT ==================== -->
+    <section id="screen-deploy" class="screen" aria-labelledby="deploy-heading" hidden>
+      <header class="top-bar glass-card">
+        <div class="top-bar__brand">
+          <img src="assets/images/favicon.svg" alt="" class="top-bar__logo" width="28" height="28">
+          <div>
+            <span class="eyebrow-tag eyebrow-tag--sm">PHASE 01 · PREPARATION</span>
+            <h2 id="deploy-heading" class="top-bar__title">Fleet Deployment</h2>
+          </div>
+        </div>
+        <div class="top-bar__controls">
+          <button type="button" id="btn-deploy-sound" class="btn btn--ghost btn--sm" aria-pressed="true">
+            <span aria-hidden="true">🔊</span>
+            <span class="sound-label">Sound: On</span>
+          </button>
+          <button type="button" id="btn-deploy-rules" class="btn btn--ghost btn--sm">How to Play</button>
+          <button type="button" id="btn-deploy-menu" class="btn btn--ghost btn--sm">Main Menu</button>
+        </div>
+      </header>
+
+      <main class="deploy-layout">
+        <div class="board-card glass-card">
+          <div class="board-card__header">
+            <div>
+              <h3 class="card-title">Your Ocean Grid</h3>
+              <p id="deploy-status-text" class="card-subtitle">Select a ship and tap or click a cell to position it.</p>
+            </div>
+            <span id="deploy-progress-pill" class="status-pill status-pill--accent">0 / 5 Placed</span>
+          </div>
+
+          <div class="board-wrapper">
+            <div id="deploy-board" class="naval-board" role="grid" aria-label="Fleet deployment grid"></div>
+          </div>
+
+          <div class="deploy-legend" aria-label="Placement indicators">
+            <span class="legend-item"><i class="legend-swatch legend-swatch--ship"></i> Placed Ship</span>
+            <span class="legend-item"><i class="legend-swatch legend-swatch--valid"></i> Valid Preview</span>
+            <span class="legend-item"><i class="legend-swatch legend-swatch--invalid"></i> Invalid Overlap / Edge</span>
+          </div>
+        </div>
+
+        <aside class="deploy-sidebar">
+          <div class="glass-card panel-card">
+            <div class="panel-card__header">
+              <h3 class="card-title">Dockyard Fleet</h3>
+              <span id="orientation-badge" class="status-pill">Horizontal</span>
+            </div>
+
+            <div id="ship-selector-list" class="ship-selector-list" role="listbox" aria-label="Ships to deploy"></div>
+
+            <div class="deploy-action-grid">
+              <button type="button" id="btn-rotate" class="btn btn--secondary">
+                <span aria-hidden="true">↻</span>
+                <span>Rotate (R)</span>
+              </button>
+              <button type="button" id="btn-randomize" class="btn btn--secondary">
+                <span aria-hidden="true">✦</span>
+                <span>Randomize</span>
+              </button>
+              <button type="button" id="btn-reset-fleet" class="btn btn--ghost">
+                <span aria-hidden="true">↺</span>
+                <span>Reset Fleet</span>
+              </button>
+            </div>
+
+            <button type="button" id="btn-start-battle" class="btn btn--success btn--lg btn--full" disabled>
+              <span>Start Battle</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <div class="glass-card panel-card instructions-card">
+            <h3 class="card-title">Deployment Controls</h3>
+            <ul class="instruction-list">
+              <li><strong>Desktop:</strong> Hover to preview, click to place. Press <kbd>R</kbd> or right-click to rotate.</li>
+              <li><strong>Mobile / Touch:</strong> Drag across cells to preview or tap a cell directly to deploy.</li>
+              <li><strong>Reposition:</strong> Click any placed ship in the dock or on the grid to move it, or use <em>Reset Fleet</em>.</li>
+            </ul>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- ==================== SCREEN 3: ACTIVE BATTLE ==================== -->
+    <section id="screen-battle" class="screen" aria-labelledby="battle-heading" hidden>
+      <header class="top-bar glass-card">
+        <div class="top-bar__brand">
+          <img src="assets/images/favicon.svg" alt="" class="top-bar__logo" width="28" height="28">
+          <div>
+            <span class="eyebrow-tag eyebrow-tag--sm">PHASE 02 · COMBAT OPERATIONS</span>
+            <h2 id="battle-heading" class="top-bar__title">Active Engagement</h2>
+          </div>
+        </div>
+
+        <div id="turn-indicator" class="turn-indicator turn-indicator--player" role="status" aria-live="polite">
+          <span class="turn-dot" aria-hidden="true"></span>
+          <span id="turn-indicator-text">YOUR TURN — FIRE AT WILL</span>
+        </div>
+
+        <div class="top-bar__controls">
+          <button type="button" id="btn-battle-sound" class="btn btn--ghost btn--sm" aria-pressed="true">
+            <span aria-hidden="true">🔊</span>
+            <span class="sound-label">Sound: On</span>
+          </button>
+          <button type="button" id="btn-battle-rules" class="btn btn--ghost btn--sm">Rules</button>
+          <button type="button" id="btn-restart-match" class="btn btn--secondary btn--sm">Restart</button>
+          <button type="button" id="btn-battle-menu" class="btn btn--ghost btn--sm">Menu</button>
+        </div>
+      </header>
+
+      <!-- Post-game board inspection banner (visible only if player dismisses Game Result modal to inspect boards) -->
+      <div id="inspect-banner" class="inspect-banner glass-card" hidden>
+        <span id="inspect-banner-text">Match complete. Inspecting final tactical boards.</span>
+        <div class="inspect-banner__actions">
+          <button type="button" id="btn-reopen-result" class="btn btn--primary btn--sm">View Final Report</button>
+          <button type="button" id="btn-inspect-play-again" class="btn btn--success btn--sm">Play Again</button>
+        </div>
+      </div>
+
+      <!-- Live combat feed & sunk ship alert strip -->
+      <div class="combat-feed glass-card">
+        <div class="combat-feed__status">
+          <span class="feed-label">COMBAT LOG</span>
+          <p id="combat-log-text" class="feed-message">Enemy fleet detected. Select coordinates on the Enemy Radar Grid to launch your opening salvo.</p>
+        </div>
+        <div class="combat-feed__ships">
+          <span class="remaining-badge">Your Ships: <strong id="player-ships-remaining">5</strong>/5</span>
+          <span class="remaining-badge remaining-badge--enemy">Enemy Ships: <strong id="enemy-ships-remaining">5</strong>/5</span>
+        </div>
+      </div>
+
+      <main class="battle-boards-grid">
+        <!-- Player Ocean Board -->
+        <article class="board-card glass-card">
+          <div class="board-card__header">
+            <div>
+              <h3 class="card-title">Your Ocean Grid</h3>
+              <p class="card-subtitle">Friendly fleet &amp; incoming enemy fire</p>
+            </div>
+            <span class="status-pill">ALLIED</span>
+          </div>
+          <div class="board-wrapper">
+            <div id="player-board" class="naval-board naval-board--passive" role="grid" aria-label="Your ocean grid"></div>
+          </div>
+          <div class="board-legend">
+            <span class="legend-item"><i class="legend-swatch legend-swatch--ship"></i> Ship</span>
+            <span class="legend-item"><i class="legend-swatch legend-swatch--hit"></i> Hit</span>
+            <span class="legend-item"><i class="legend-swatch legend-swatch--miss"></i> Miss</span>
+            <span class="legend-item"><i class="legend-swatch legend-swatch--sunk"></i> Sunk</span>
+          </div>
+        </article>
+
+        <!-- Enemy Radar Board -->
+        <article class="board-card glass-card board-card--target">
+          <div class="board-card__header">
+            <div>
+              <h3 class="card-title">Enemy Radar Grid</h3>
+              <p class="card-subtitle">Click or tap an unexplored sector to fire</p>
+            </div>
+            <span class="status-pill status-pill--danger">HOSTILE</span>
+          </div>
+          <div class="board-wrapper">
+            <div id="enemy-board" class="naval-board naval-board--interactive" role="grid" aria-label="Enemy targeting grid"></div>
+          </div>
+          <div class="board-legend">
+            <span class="legend-item"><i class="legend-swatch legend-swatch--untried"></i> Unknown</span>
+            <span class="legend-item"><i class="legend-swatch legend-swatch--hit"></i> Direct Hit</span>
+            <span class="legend-item"><i class="legend-swatch legend-swatch--miss"></i> Splash / Miss</span>
+            <span class="legend-item"><i class="legend-swatch legend-swatch--sunk"></i> Destroyed</span>
+          </div>
+        </article>
+      </main>
+
+      <!-- Statistics & Fleet Status Dashboard -->
+      <section class="stats-dashboard" aria-label="Combat statistics and fleet status">
+        <div class="glass-card stat-panel">
+          <div class="stat-panel__header">
+            <h3 class="card-title">Player Telemetry</h3>
+            <span class="status-pill status-pill--accent">YOU</span>
+          </div>
+          <div class="stat-metrics">
+            <div class="metric-box">
+              <span class="metric-label">Shots Fired</span>
+              <strong id="stat-player-shots" class="metric-value">0</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Direct Hits</span>
+              <strong id="stat-player-hits" class="metric-value metric-value--hit">0</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Accuracy</span>
+              <strong id="stat-player-accuracy" class="metric-value metric-value--accent">0%</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Score</span>
+              <strong id="stat-player-score" class="metric-value metric-value--success">0</strong>
+            </div>
+          </div>
+          <div id="player-fleet-status" class="fleet-status-list" aria-label="Your fleet status"></div>
+        </div>
+
+        <div class="glass-card stat-panel">
+          <div class="stat-panel__header">
+            <h3 class="card-title">Enemy Telemetry</h3>
+            <span class="status-pill status-pill--danger">AI COMMANDER</span>
+          </div>
+          <div class="stat-metrics">
+            <div class="metric-box">
+              <span class="metric-label">Shots Fired</span>
+              <strong id="stat-enemy-shots" class="metric-value">0</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Direct Hits</span>
+              <strong id="stat-enemy-hits" class="metric-value metric-value--hit">0</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Accuracy</span>
+              <strong id="stat-enemy-accuracy" class="metric-value metric-value--accent">0%</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Remaining</span>
+              <strong id="stat-enemy-remaining" class="metric-value">5 / 5</strong>
+            </div>
+          </div>
+          <div id="enemy-fleet-status" class="fleet-status-list" aria-label="Enemy fleet status"></div>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <!-- ==================== SCREEN 4: GAME RESULT (MODAL SCREEN) ==================== -->
+  <section id="screen-result" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+    <div class="modal-card result-card glass-card">
+      <div id="result-badge" class="result-badge result-badge--victory">MISSION ACCOMPLISHED</div>
+      <h2 id="result-title" class="result-title">VICTORY</h2>
+      <p id="result-subtitle" class="result-subtitle">All hostile warships have been neutralized.</p>
+
+      <div class="result-score-box">
+        <span class="metric-label">FINAL TACTICAL SCORE</span>
+        <strong id="result-final-score" class="result-score-value">0</strong>
+      </div>
+
+      <div class="result-stats-grid">
+        <div class="metric-box">
+          <span class="metric-label">Total Shots</span>
+          <strong id="result-total-shots" class="metric-value">0</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Total Hits</span>
+          <strong id="result-total-hits" class="metric-value metric-value--hit">0</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Accuracy</span>
+          <strong id="result-accuracy" class="metric-value metric-value--accent">0%</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Ships Intact</span>
+          <strong id="result-ships-left" class="metric-value metric-value--success">5 / 5</strong>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" id="btn-play-again" class="btn btn--primary btn--lg">Play Again</button>
+        <button type="button" id="btn-inspect-board" class="btn btn--secondary">Inspect Boards</button>
+        <button type="button" id="btn-result-menu" class="btn btn--ghost">Return to Main Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== HOW TO PLAY MODAL ==================== -->
+  <div id="modal-rules" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+    <div class="modal-card rules-card glass-card">
+      <div class="modal-card__header">
+        <div>
+          <span class="eyebrow-tag eyebrow-tag--sm">FIELD MANUAL</span>
+          <h2 id="rules-title" class="card-title">How to Play Battleship</h2>
+        </div>
+        <button type="button" id="btn-close-rules" class="btn btn--ghost btn--sm" aria-label="Close instructions">✕</button>
+      </div>
+
+      <div class="rules-content">
+        <div class="rules-section">
+          <h3>1. Deploy Your Fleet</h3>
+          <p>Position all five warships on your 10×10 ocean grid (A–J, 1–10). Ships may run horizontally or vertically, cannot overlap, and must remain inside the grid boundaries.</p>
+        </div>
+        <div class="rules-section">
+          <h3>2. Target Enemy Waters</h3>
+          <p>Take turns firing salvos at the Enemy Radar Grid. A <span class="text-hit">red target</span> marks a direct hit; a <span class="text-miss">cyan ring</span> marks a miss in open water.</p>
+        </div>
+        <div class="rules-section">
+          <h3>3. Sink the Armada</h3>
+          <p>When every cell of a warship is hit, the ship is destroyed and revealed. The first commander to sink all 5 opposing ships (17 total hull segments) wins the engagement.</p>
+        </div>
+        <div class="rules-section">
+          <h3>Fleet Specifications</h3>
+          <div class="rules-ship-table">
+            <span>Carrier — 5 cells</span>
+            <span>Battleship — 4 cells</span>
+            <span>Cruiser — 3 cells</span>
+            <span>Submarine — 3 cells</span>
+            <span>Destroyer — 2 cells</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-card__footer">
+        <button type="button" id="btn-rules-confirm" class="btn btn--primary">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL ==================== -->
+  <div id="modal-confirm" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+    <div class="modal-card confirm-card glass-card">
+      <div class="modal-card__header">
+        <h2 id="confirm-title" class="card-title">Confirm Action</h2>
+        <button type="button" id="btn-confirm-close" class="btn btn--ghost btn--sm" aria-label="Cancel">✕</button>
+      </div>
+      <p id="confirm-message" class="confirm-message">Are you sure you want to restart the active match? Current battle progress will be lost.</p>
+      <div class="confirm-actions">
+        <button type="button" id="btn-confirm-cancel" class="btn btn--ghost">Keep Playing</button>
+        <button type="button" id="btn-confirm-ok" class="btn btn--danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

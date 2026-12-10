@@ -1,0 +1,19 @@
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs & Temporary Files
+*.log
+tmp/
+temp/
+*.tmp
+
+# Node / Build Artifacts (if any local tooling is added later)
+node_modules/
+dist/
+coverage/
